@@ -1,10 +1,9 @@
-[package]
-name = "xbm_converter"
-version = "0.1.0"
-edition = "2024"
+[workspace]
+resolver = "3"
+members = [
+    "xbm-converter",
+    "xbm-image",
+]
 
-[dependencies]
-anyhow = "1.0.105"
-proc-macro2 = "1.0.107"
-quote = "1.0.47"
-rust-format = "0.3.4"
+[workspace.dependencies]
+xbm-image = { path = "xbm-image" }

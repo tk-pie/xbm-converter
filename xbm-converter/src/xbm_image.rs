@@ -1,6 +1,9 @@
-use std::{path::Path, str::Lines};
+use std::str::{FromStr, Lines};
 
 use anyhow::{Context, Result, ensure};
+use proc_macro2::{Literal, TokenStream};
+use quote::quote;
+use rust_format::{Formatter, RustFmt};
 
 const C_DEFINE_PREFIX: &'static str = "#define";
 const C_STATIC_UNASIGNED_CHAR: &'static str = "static unsigned char";
@@ -61,6 +64,45 @@ impl XbmImage {
     /// if `self.width` is a multiple of 8, this is just `self.width / 8`,
     pub fn byte_width(&self) -> usize {
         (self.width + ((8 - (self.width % 8)) % 8)) / 8
+    }
+
+    /// Convert the stored XBM content to rust.
+    pub fn to_rust(&self) -> Result<String> {
+        let width = self.width;
+        let height = self.height;
+        let byte_width = self.byte_width();
+
+        let rows: TokenStream = self
+            .image_bytes
+            .chunks_exact(byte_width)
+            .map(|s| {
+                let a = s
+                    .iter()
+                    .map(|u| {
+                        // TODO: This is a workaround in order to get the literal in hexadecimal format but there should be a better way of doing this.
+                        let lit = Literal::from_str(&format!("0x{u:02x}"))
+                            .expect("String to be valid (we just created it?)");
+                        quote! { #lit, }
+                    })
+                    .collect::<TokenStream>();
+                quote! { [ #a ], }
+            })
+            .collect();
+
+        let output = quote! {
+            pub use xbm_image::Image
+
+            pub const IMAGE_DATA: Image<#width, #byte_width, #height> = Image {
+                rows: [ #rows ]
+            }
+        }
+        .to_string();
+
+        let formatted_output = RustFmt::default()
+            .format_str(&output)
+            .expect("Failed to format output");
+
+        Ok(formatted_output)
     }
 }
 

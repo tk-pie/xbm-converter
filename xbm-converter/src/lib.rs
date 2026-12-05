@@ -24,6 +24,8 @@ use std::path::{Path, PathBuf};
 
 pub use xbm_image::XbmImage;
 
+use crate::converted_xbm::XbmConverterOutput;
+
 #[derive(Debug)]
 enum FileOrString<'a> {
     File(PathBuf),
@@ -56,7 +58,7 @@ impl<'a> XbmConverter<'a> {
     }
 
     /// Converts the provided input into an `XbmImage`.
-    pub fn convert_xbm(&self) -> Result<XbmImage> {
+    pub fn convert_xbm(&self) -> Result<XbmConverterOutput> {
         ensure!(
             is_valid_identifier(&self.name),
             "name is not a valid Rust identifier: {}",
@@ -75,7 +77,10 @@ impl<'a> XbmConverter<'a> {
         }
         .with_context(|| "couldn't parse XBM file".to_string())?;
 
-        Ok(xbm)
+        Ok(XbmConverterOutput {
+            xbm,
+            name: self.name.clone(),
+        })
     }
 }
 
