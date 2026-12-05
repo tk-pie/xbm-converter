@@ -1,5 +1,5 @@
 //! An image representation in Rust.
-
+#![no_std]
 #![deny(
     missing_docs,
     missing_copy_implementations,

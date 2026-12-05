@@ -2,7 +2,10 @@
 
 All notable changes to this crate are documented in this file.
 
-## [0.1.0] - Unreleased
+## [0.2.0]
+ - Make crate no-std.
+
+## [0.1.0]
 
 ### Added
 
