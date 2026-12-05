@@ -1,11 +1,32 @@
 //! Image converter for XBM (X BitMap) files.
 //!
-//! This crate can be used to convert XBM (X BitMap) files to Rust.
+//! This crate converts XBM (X BitMap) files to Rust source code. It is intended to be used as a
+//! library in a build script.
 //!
-//! Source: https://en.wikipedia.org/wiki/X_BitMap)
+//! The generated code uses the [`Image`] type from the `xbm-image` crate, so the crate using the
+//! generated code must depend on `xbm-image`. Generated code is formatted with `rustfmt`, so
+//! `rustfmt` must be installed.
 //!
-//! This crate is inteded to be used as a library in a build script.
+//! Source: <https://en.wikipedia.org/wiki/X_BitMap>
 //!
+//! # Example
+//!
+//! In `build.rs`:
+//!
+//! ```no_run
+//! use std::path::PathBuf;
+//! use xbm_converter::XbmConverter;
+//!
+//! fn main() -> Result<(), Box<dyn std::error::Error>> {
+//!     println!("cargo:rerun-if-changed=assets/battery.xbm");
+//!
+//!     XbmConverter::from_file("assets/battery.xbm", "battery")
+//!         .convert_xbm()?
+//!         .save("./src/generated/")?;
+//!
+//!     Ok(())
+//! }
+//! ```
 
 #![deny(
     missing_docs,
@@ -42,7 +63,8 @@ pub struct XbmConverter<'a> {
 
 impl<'a> XbmConverter<'a> {
     /// Creates an XBM converter from an XBM file.
-    pub fn with_file<P: AsRef<Path>>(xbm_file: P, name: impl Into<String>) -> Self {
+    /// Name is used for the output filename when saved with [`save()`].
+    pub fn from_file<P: AsRef<Path>>(xbm_file: P, name: impl Into<String>) -> Self {
         let path: PathBuf = xbm_file.as_ref().to_owned();
         Self {
             xbm: FileOrString::File(path),
@@ -50,15 +72,21 @@ impl<'a> XbmConverter<'a> {
         }
     }
 
-    /// Creates an XBM convert from raw XBM data.
-    pub fn with_string(xbm: &'a str, name: impl Into<String>) -> Self {
+    /// Creates an XBM converter from raw XBM data.
+    /// Name is used for the output filename when saved with [`save()`].
+    pub fn from_str(xbm: &'a str, name: impl Into<String>) -> Self {
         Self {
             xbm: FileOrString::String(xbm),
             name: name.into(),
         }
     }
 
-    /// Converts the provided input into an `XbmImage`.
+    /// Converts the provided input into an [`XbmConverterOutput`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the name is not a valid Rust identifier, if the file cannot be read,
+    /// or if the XBM data cannot be parsed.
     pub fn convert_xbm(&self) -> Result<XbmConverterOutput> {
         if !is_valid_identifier(&self.name) {
             return Err(Error::InvalidName(self.name.clone()));

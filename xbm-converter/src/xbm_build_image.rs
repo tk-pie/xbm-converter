@@ -9,7 +9,7 @@ const C_DEFINE_PREFIX: &str = "#define";
 const C_STATIC_UNASIGNED_CHAR: &str = "static unsigned char";
 
 /// An XBM image.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct XbmBuildImage {
     width: usize,
     height: usize,
@@ -23,6 +23,12 @@ impl XbmBuildImage {
     /// not sure if this is necessarily always the case for XBM files.
     ///
     /// Also, we don't currently support hotspots, they are merely ignored.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the width or height is missing, malformed, or zero, if the
+    /// declaration or data is missing or malformed, or if the number of bytes does not match
+    /// the dimensions.
     pub fn parse(xbm: &str) -> Result<Self> {
         // Very dumb parser of XBM files.
         let mut lines = xbm.lines();
@@ -83,6 +89,10 @@ impl XbmBuildImage {
     }
 
     /// Convert the stored XBM content to rust.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the generated code cannot be formatted with `rustfmt`.
     pub fn to_rust(&self) -> Result<String> {
         let width = self.width;
         let height = self.height;

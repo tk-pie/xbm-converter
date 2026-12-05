@@ -4,7 +4,8 @@ Converts XBM (X BitMap) files into Rust source code. It is intended to be used
 as a build-only dependency, generating Rust files from XBM images at build time.
 
 The generated code uses the `Image` type from [`xbm-image`](https://crates.io/crates/xbm-image),
-so your crate also needs `xbm-image` as a dependency.
+so your crate also needs `xbm-image` as a dependency. Generated code is formatted with
+`rustfmt`, so `rustfmt` must be installed.
 
 ## Usage
 
@@ -18,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=assets/battery.xbm");
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR")?);
-    XbmConverter::with_file("assets/battery.xbm", "battery")
+    XbmConverter::from_file("assets/battery.xbm", "battery")
         .convert_xbm()?
         .save(out_dir)?;
 

@@ -2,7 +2,7 @@ use xbm_converter::{Error, XbmBuildImage, XbmConverter};
 
 #[test]
 fn file_generates_expected_output() {
-    let converted = XbmConverter::with_file("./tests/xbm_input/battery_half.xbm", "battery_half")
+    let converted = XbmConverter::from_file("./tests/xbm_input/battery_half.xbm", "battery_half")
         .convert_xbm()
         .expect("Conversion failed");
 
@@ -20,7 +20,7 @@ static unsigned char battery_quarter_bits[] = {
    0xfe, 0x7f, 0x01, 0xc0, 0x0d, 0xc0, 0x0d, 0xc0, 0x0d, 0xc0, 0x0d, 0xc0,
    0x01, 0xc0, 0xfe, 0x7f };";
 
-    let converted = XbmConverter::with_string(raw, "battery_quarter")
+    let converted = XbmConverter::from_str(raw, "battery_quarter")
         .convert_xbm()
         .expect("Conversion failed");
 
@@ -126,7 +126,7 @@ fn missing_terminator_is_an_error() {
 
 #[test]
 fn invalid_name_is_an_error() {
-    let err = XbmConverter::with_string("", "1battery")
+    let err = XbmConverter::from_str("", "1battery")
         .convert_xbm()
         .expect_err("name starting with a digit should fail");
 
@@ -135,7 +135,7 @@ fn invalid_name_is_an_error() {
 
 #[test]
 fn missing_file_is_a_read_error() {
-    let err = XbmConverter::with_file("./tests/xbm_input/does_not_exist.xbm", "missing")
+    let err = XbmConverter::from_file("./tests/xbm_input/does_not_exist.xbm", "missing")
         .convert_xbm()
         .expect_err("missing file should fail");
 
@@ -147,7 +147,7 @@ fn save_writes_file_with_exact_name() {
     let dir = std::env::temp_dir().join(format!("xbm-converter-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create temp dir");
 
-    XbmConverter::with_file("./tests/xbm_input/battery_half.xbm", "Battery_Half")
+    XbmConverter::from_file("./tests/xbm_input/battery_half.xbm", "Battery_Half")
         .convert_xbm()
         .expect("Conversion failed")
         .save(&dir)
@@ -158,4 +158,47 @@ fn save_writes_file_with_exact_name() {
     std::fs::remove_dir_all(&dir).expect("remove temp dir");
 
     assert_eq!(saved, expected);
+}
+
+#[test]
+fn width_not_multiple_of_eight_generates_padded_rows() {
+    let raw = "#define a_width 10\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff, 0x03 };";
+
+    let generated = XbmBuildImage::parse(raw)
+        .expect("valid data should parse")
+        .to_rust()
+        .expect("Rust conversion failed");
+    assert!(
+        generated.contains("Image<10usize, 2usize, 1usize>"),
+        "{generated}"
+    );
+}
+
+#[test]
+fn wrong_define_name_is_an_error() {
+    let raw =
+        "#define a_depth 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 };";
+
+    let err = XbmBuildImage::parse(raw).expect_err("wrong define name should fail");
+    assert!(matches!(err, Error::UnexpectedDefine(_)));
+}
+
+#[test]
+fn invalid_identifiers_are_errors() {
+    for name in ["", "bat-tery", "bat tery"] {
+        let err = XbmConverter::from_str("", name)
+            .convert_xbm()
+            .expect_err("invalid identifier should fail");
+        assert!(matches!(err, Error::InvalidName(_)), "{name}");
+    }
+}
+
+#[test]
+fn keyword_names_are_accepted() {
+    let raw =
+        "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 };";
+
+    XbmConverter::from_str(raw, "type")
+        .convert_xbm()
+        .expect("keyword names are valid file names");
 }
