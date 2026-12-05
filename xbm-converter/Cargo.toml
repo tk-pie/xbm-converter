@@ -11,8 +11,8 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-anyhow = "1.0.105"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
 rust-format = "0.3.4"
+thiserror = "2.0.21"
 xbm-image.workspace = true

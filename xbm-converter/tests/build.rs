@@ -1,4 +1,4 @@
-use xbm_converter::{XbmBuildImage, XbmConverter};
+use xbm_converter::{Error, XbmBuildImage, XbmConverter};
 
 #[test]
 fn file_generates_expected_output() {
@@ -35,6 +35,14 @@ fn too_few_bytes_is_an_error() {
     let raw = "#define a_width 16\n#define a_height 2\nstatic unsigned char a_bits[] = {\n   0xfe, 0x7f };";
 
     let err = XbmBuildImage::parse(raw).expect_err("short data should fail");
+    assert!(matches!(
+        err,
+        Error::ByteCount {
+            expected: 4,
+            actual: 2,
+            ..
+        }
+    ));
     assert!(err.to_string().contains("expected 4 image bytes"), "{err}");
 }
 
@@ -43,13 +51,66 @@ fn too_many_bytes_is_an_error() {
     let raw = "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xfe, 0x7f };";
 
     let err = XbmBuildImage::parse(raw).expect_err("extra data should fail");
-    assert!(err.to_string().contains("expected 1 image bytes"), "{err}");
+    assert!(matches!(
+        err,
+        Error::ByteCount {
+            expected: 1,
+            actual: 2,
+            ..
+        }
+    ));
 }
 
 #[test]
 fn zero_width_is_an_error() {
-    let raw = "#define a_width 0\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 };";
+    let raw =
+        "#define a_width 0\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 };";
 
     let err = XbmBuildImage::parse(raw).expect_err("zero width should fail");
-    assert!(err.to_string().contains("non-zero"), "{err}");
+    assert!(matches!(
+        err,
+        Error::ZeroDimensions {
+            width: 0,
+            height: 1
+        }
+    ));
+}
+
+#[test]
+fn non_numeric_define_value_is_an_error() {
+    let raw =
+        "#define a_width 8\n#define a_height x\nstatic unsigned char a_bits[] = {\n   0x00 };";
+
+    let err = XbmBuildImage::parse(raw).expect_err("non-numeric height should fail");
+    assert!(matches!(err, Error::UnexpectedDefine(_)));
+    assert_eq!(
+        err.to_string(),
+        "unexpected `#define` line: `#define a_height x`"
+    );
+}
+
+#[test]
+fn missing_terminator_is_an_error() {
+    let raw = "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 ";
+
+    let err = XbmBuildImage::parse(raw).expect_err("missing `};` should fail");
+    assert!(matches!(err, Error::UnterminatedData));
+}
+
+#[test]
+fn invalid_name_is_an_error() {
+    let err = XbmConverter::with_string("", "1battery")
+        .convert_xbm()
+        .expect_err("name starting with a digit should fail");
+
+    assert!(matches!(err, Error::InvalidName(ref name) if name == "1battery"));
+}
+
+#[test]
+fn missing_file_is_a_read_error() {
+    let err = XbmConverter::with_file("./tests/xbm_input/does_not_exist.xbm", "missing")
+        .convert_xbm()
+        .expect_err("missing file should fail");
+
+    assert!(matches!(err, Error::Read { .. }));
 }

@@ -17,11 +17,12 @@
 )]
 
 mod converted_xbm;
+mod error;
 mod xbm_build_image;
 
-use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 
+pub use error::{Error, Result};
 pub use xbm_build_image::XbmBuildImage;
 pub use xbm_image::Image;
 
@@ -60,23 +61,22 @@ impl<'a> XbmConverter<'a> {
 
     /// Converts the provided input into an `XbmImage`.
     pub fn convert_xbm(&self) -> Result<XbmConverterOutput> {
-        ensure!(
-            is_valid_identifier(&self.name),
-            "name is not a valid Rust identifier: {}",
-            self.name
-        );
+        if !is_valid_identifier(&self.name) {
+            return Err(Error::InvalidName(self.name.clone()));
+        }
 
         let xbm = match &self.xbm {
             FileOrString::File(file) => {
-                let data = std::fs::read(file)
-                    .with_context(|| format!("couldn't read XBM file from {file:?}"))?;
+                let data = std::fs::read(file).map_err(|source| Error::Read {
+                    path: file.clone(),
+                    source,
+                })?;
 
                 let str = String::from_utf8_lossy(&data);
-                XbmBuildImage::parse(&str)
+                XbmBuildImage::parse(&str)?
             }
-            FileOrString::String(str) => XbmBuildImage::parse(str),
-        }
-        .with_context(|| "couldn't parse XBM file".to_string())?;
+            FileOrString::String(str) => XbmBuildImage::parse(str)?,
+        };
 
         Ok(XbmConverterOutput {
             xbm,

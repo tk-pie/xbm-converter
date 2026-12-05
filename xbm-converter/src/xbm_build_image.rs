@@ -1,6 +1,6 @@
 use std::str::{FromStr, Lines};
 
-use anyhow::{Context, Result, ensure};
+use crate::{Error, Result};
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
 use rust_format::{Formatter, RustFmt};
@@ -31,13 +31,15 @@ impl XbmBuildImage {
         let height = next_defined_usize(&mut lines, "_height")?;
 
         // Skip the declaration line.
-        next_line_starting_with(&mut lines, C_STATIC_UNASIGNED_CHAR)?;
+        lines
+            .find(|l| l.starts_with(C_STATIC_UNASIGNED_CHAR))
+            .ok_or(Error::MissingDeclaration)?;
 
         let remaining = lines.collect::<String>();
 
         let pixels = remaining
             .strip_suffix("};")
-            .with_context(|| "Expected XBM data to end with '};'")?;
+            .ok_or(Error::UnterminatedData)?;
 
         let image_bytes = pixels
             .replace("\n", "")
@@ -45,22 +47,26 @@ impl XbmBuildImage {
             .split(",")
             .map(|h| h.trim_start_matches("0x"))
             .map(|hex_bits| {
-                u8::from_str_radix(hex_bits, 16)
-                    .with_context(|| format!("Failed to parse hex {hex_bits} to u8"))
+                u8::from_str_radix(hex_bits, 16).map_err(|source| Error::InvalidHex {
+                    value: hex_bits.to_string(),
+                    source,
+                })
             })
             .collect::<Result<Vec<u8>>>()?;
 
-        ensure!(
-            width > 0 && height > 0,
-            "image width and height must be non-zero, got {width}x{height}"
-        );
+        if width == 0 || height == 0 {
+            return Err(Error::ZeroDimensions { width, height });
+        }
 
         let expected = width.div_ceil(8) * height;
-        ensure!(
-            image_bytes.len() == expected,
-            "expected {expected} image bytes for {width}x{height} image, got {}",
-            image_bytes.len()
-        );
+        if image_bytes.len() != expected {
+            return Err(Error::ByteCount {
+                width,
+                height,
+                expected,
+                actual: image_bytes.len(),
+            });
+        }
 
         Ok(Self {
             width,
@@ -107,55 +113,29 @@ impl XbmBuildImage {
         }
         .to_string();
 
-        let formatted_output = RustFmt::default()
-            .format_str(&output)
-            .expect("Failed to format output");
+        let formatted_output = RustFmt::default().format_str(&output)?;
 
         Ok(formatted_output)
     }
 }
 
 /// Reads until the next defined int ending with `name`.
-fn next_defined_usize<'a>(lines: &'a mut Lines<'_>, name: &'a str) -> Result<usize> {
-    let line = next_line_starting_with(lines, C_DEFINE_PREFIX)
-        .with_context(|| format!("Unable to find define with name {name}"))?;
+fn next_defined_usize(lines: &mut Lines<'_>, name: &'static str) -> Result<usize> {
+    let line = lines
+        .find(|l| l.starts_with(C_DEFINE_PREFIX))
+        .ok_or(Error::MissingDefine(name))?;
 
-    let mut split = line.split(" ").collect::<Vec<_>>();
-    split.reverse();
+    let unexpected = || Error::UnexpectedDefine(line.to_string());
 
-    let define = split
-        .pop()
-        .with_context(|| "Define line to contain elements")?;
-    ensure!(
-        define == C_DEFINE_PREFIX,
-        "Define should start with \"{C_DEFINE_PREFIX}\""
-    );
+    let mut parts = line.split(" ");
+    let (Some(define), Some(define_name), Some(value)) = (parts.next(), parts.next(), parts.next())
+    else {
+        return Err(unexpected());
+    };
 
-    let define_name = split
-        .pop()
-        .with_context(|| "Define line to contain a second element")?;
-    ensure!(
-        define_name.ends_with(name),
-        "define name should end with \"{name}\" got \"{define_name}\""
-    );
-
-    let value = split
-        .pop()
-        .with_context(|| "Expected value after define name")?;
-
-    value
-        .parse::<usize>()
-        .with_context(|| "Expected number for {name} define")
-}
-
-/// Reads lines until it finds one that starts with `prefix`,
-/// then returns that line, or an error if no such line could be found.
-fn next_line_starting_with<'a>(lines: &'a mut Lines<'_>, prefix: &'static str) -> Result<&'a str> {
-    while let Some(l) = lines.next() {
-        if l.starts_with(prefix) {
-            return Ok(l);
-        }
+    if define != C_DEFINE_PREFIX || !define_name.ends_with(name) {
+        return Err(unexpected());
     }
 
-    anyhow::bail!("Unable to find line with expected prefix {prefix}");
+    value.parse::<usize>().map_err(|_| unexpected())
 }

@@ -14,7 +14,7 @@ In `build.rs`:
 use std::path::PathBuf;
 use xbm_converter::XbmConverter;
 
-fn main() -> anyhow::Result<()> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=assets/battery.xbm");
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR")?);
