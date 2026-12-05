@@ -90,6 +90,33 @@ fn non_numeric_define_value_is_an_error() {
 }
 
 #[test]
+fn trailing_comma_is_accepted() {
+    let raw = "#define a_width 8\n#define a_height 2\nstatic unsigned char a_bits[] = {\n   0x00, 0xff, };";
+
+    let image = XbmBuildImage::parse(raw).expect("trailing comma should parse");
+    let generated = image.to_rust().expect("Rust conversion failed");
+    assert!(generated.contains("0xff"));
+}
+
+#[test]
+fn double_trailing_comma_is_an_error() {
+    let raw =
+        "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00,, };";
+
+    let err = XbmBuildImage::parse(raw).expect_err("doubled trailing comma should fail");
+    assert!(matches!(err, Error::InvalidHex { ref value, .. } if value.is_empty()));
+}
+
+#[test]
+fn tab_separated_defines_are_accepted() {
+    let raw =
+        "#define\ta_width\t8\n#define  a_height   1\nstatic unsigned char a_bits[] = {\n   0x00 };";
+
+    let image = XbmBuildImage::parse(raw).expect("tab and repeated-space defines should parse");
+    assert_eq!(image.byte_width(), 1);
+}
+
+#[test]
 fn missing_terminator_is_an_error() {
     let raw = "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0x00 ";
 

@@ -5,8 +5,8 @@ use proc_macro2::{Literal, TokenStream};
 use quote::quote;
 use rust_format::{Formatter, RustFmt};
 
-const C_DEFINE_PREFIX: &'static str = "#define";
-const C_STATIC_UNASIGNED_CHAR: &'static str = "static unsigned char";
+const C_DEFINE_PREFIX: &str = "#define";
+const C_STATIC_UNASIGNED_CHAR: &str = "static unsigned char";
 
 /// An XBM image.
 #[derive(Debug)]
@@ -41,9 +41,10 @@ impl XbmBuildImage {
             .strip_suffix("};")
             .ok_or(Error::UnterminatedData)?;
 
-        let image_bytes = pixels
-            .replace("\n", "")
-            .replace(" ", "")
+        let cleaned: String = pixels.chars().filter(|c| !c.is_whitespace()).collect();
+        let cleaned = cleaned.strip_suffix(',').unwrap_or(&cleaned);
+
+        let image_bytes = cleaned
             .split(",")
             .map(|h| h.trim_start_matches("0x"))
             .map(|hex_bits| {
@@ -127,7 +128,7 @@ fn next_defined_usize(lines: &mut Lines<'_>, name: &'static str) -> Result<usize
 
     let unexpected = || Error::UnexpectedDefine(line.to_string());
 
-    let mut parts = line.split(" ");
+    let mut parts = line.split_whitespace();
     let (Some(define), Some(define_name), Some(value)) = (parts.next(), parts.next(), parts.next())
     else {
         return Err(unexpected());
