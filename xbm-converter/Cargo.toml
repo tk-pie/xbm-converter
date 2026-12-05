@@ -1,12 +1,12 @@
 [package]
 name = "xbm-converter"
 version = "0.1.0"
-license-file="LICENSE"
 description = "Converts XBM (X BitMap) files into Rust source code, intended for use in build scripts."
 readme = "README.md"
 keywords = ["xbm", "bitmap", "build-script", "converter", "image"]
 categories = ["graphics", "development-tools::build-utils"]
 edition.workspace = true
+license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
