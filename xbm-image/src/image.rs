@@ -1,11 +1,7 @@
 /// An image that we can draw.
 ///
 /// IMAGE_WIDTH = The actual pixel width of the image.
-/// BYTE_WIDTH = The number of bytes wide the image is, the following should always hold:
-/// ```
-/// BYTE_WIDTH = (IMAGE_WIDTH + (8 - (IMAGE_WIDTH % 8))) / 8
-/// ```
-///
+/// BYTE_WIDTH = The number of bytes wide the image is.
 /// HEIGHT = the height of the image in pixels.
 #[derive(Debug, Clone)]
 pub struct Image<const IMAGE_WIDTH: usize, const BYTE_WIDTH: usize, const HEIGHT: usize> {
