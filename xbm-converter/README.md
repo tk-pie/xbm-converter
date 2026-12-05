@@ -1,0 +1,31 @@
+# xbm-converter
+
+Converts XBM (X BitMap) files into Rust source code. It is intended to be used
+as a build-only dependency, generating Rust files from XBM images at build time.
+
+The generated code uses the `Image` type from [`xbm-image`](https://crates.io/crates/xbm-image),
+so your crate also needs `xbm-image` as a dependency.
+
+## Usage
+
+In `build.rs`:
+
+```rust
+use std::path::PathBuf;
+use xbm_converter::XbmConverter;
+
+fn main() -> anyhow::Result<()> {
+    println!("cargo:rerun-if-changed=assets/battery.xbm");
+
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR")?);
+    XbmConverter::with_file("assets/battery.xbm", "battery")
+        .convert_xbm()?
+        .save(out_dir)?;
+
+    Ok(())
+}
+```
+
+## License
+
+Licensed under the Mozilla Public License 2.0. See [LICENSE](LICENSE).

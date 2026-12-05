@@ -5,5 +5,10 @@ members = [
     "xbm-image",
 ]
 
+[workspace.package]
+edition = "2024"
+repository = "https://github.com/tk-pie/xbm-converter"
+rust-version = "1.85"
+
 [workspace.dependencies]
 xbm-image = { path = "xbm-image", version = "0.1.0" }
