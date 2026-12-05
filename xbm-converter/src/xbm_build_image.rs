@@ -11,12 +11,9 @@ const C_STATIC_UNASIGNED_CHAR: &'static str = "static unsigned char";
 /// An XBM image.
 #[derive(Debug)]
 pub struct XbmBuildImage {
-    /// The width of the image in pixels.
-    pub width: usize,
-    /// The height of the image in pixels.
-    pub height: usize,
-    /// The raw image bytes.
-    pub image_bytes: Vec<u8>,
+    width: usize,
+    height: usize,
+    image_bytes: Vec<u8>,
 }
 
 impl XbmBuildImage {
@@ -52,6 +49,18 @@ impl XbmBuildImage {
                     .with_context(|| format!("Failed to parse hex {hex_bits} to u8"))
             })
             .collect::<Result<Vec<u8>>>()?;
+
+        ensure!(
+            width > 0 && height > 0,
+            "image width and height must be non-zero, got {width}x{height}"
+        );
+
+        let expected = width.div_ceil(8) * height;
+        ensure!(
+            image_bytes.len() == expected,
+            "expected {expected} image bytes for {width}x{height} image, got {}",
+            image_bytes.len()
+        );
 
         Ok(Self {
             width,
