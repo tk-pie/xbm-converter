@@ -5,16 +5,22 @@ use crate::{Error, Result, XbmBuildImage};
 /// Output after XBM has been converted.
 #[derive(Debug)]
 pub struct XbmConverterOutput {
+    /// The parsed XBM image.
     pub xbm: XbmBuildImage,
+    /// The name the output is saved under.
     pub name: String,
 }
 
 impl XbmConverterOutput {
+    /// Writes the generated Rust code to `<output_directory>/<name>.rs`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the Rust code cannot be generated or the file cannot be written.
     pub fn save<P: AsRef<Path>>(&self, output_directory: P) -> Result<()> {
-        let file_name = self.name.to_ascii_lowercase();
         let path = output_directory
             .as_ref()
-            .join(file_name)
+            .join(&self.name)
             .with_extension("rs");
 
         let rust_code = self.xbm.to_rust()?;

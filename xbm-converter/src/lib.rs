@@ -22,11 +22,10 @@ mod xbm_build_image;
 
 use std::path::{Path, PathBuf};
 
+pub use converted_xbm::XbmConverterOutput;
 pub use error::{Error, Result};
 pub use xbm_build_image::XbmBuildImage;
 pub use xbm_image::Image;
-
-use crate::converted_xbm::XbmConverterOutput;
 
 #[derive(Debug)]
 enum FileOrString<'a> {

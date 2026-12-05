@@ -141,3 +141,21 @@ fn missing_file_is_a_read_error() {
 
     assert!(matches!(err, Error::Read { .. }));
 }
+
+#[test]
+fn save_writes_file_with_exact_name() {
+    let dir = std::env::temp_dir().join(format!("xbm-converter-save-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    XbmConverter::with_file("./tests/xbm_input/battery_half.xbm", "Battery_Half")
+        .convert_xbm()
+        .expect("Conversion failed")
+        .save(&dir)
+        .expect("Save failed");
+
+    let saved = std::fs::read_to_string(dir.join("Battery_Half.rs")).expect("saved file exists");
+    let expected = include_str!("./expected_output/battery_half.rs");
+    std::fs::remove_dir_all(&dir).expect("remove temp dir");
+
+    assert_eq!(saved, expected);
+}
