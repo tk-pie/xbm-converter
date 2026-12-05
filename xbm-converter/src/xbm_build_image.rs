@@ -10,7 +10,7 @@ const C_STATIC_UNASIGNED_CHAR: &'static str = "static unsigned char";
 
 /// An XBM image.
 #[derive(Debug)]
-pub struct XbmImage {
+pub struct XbmBuildImage {
     /// The width of the image in pixels.
     pub width: usize,
     /// The height of the image in pixels.
@@ -19,7 +19,7 @@ pub struct XbmImage {
     pub image_bytes: Vec<u8>,
 }
 
-impl XbmImage {
+impl XbmBuildImage {
     /// Parses an xbm image from the provided `xbm`.
     ///
     /// Expects the width to be defined before the height,
@@ -90,13 +90,15 @@ impl XbmImage {
             .collect();
 
         let output = quote! {
-            pub use xbm_image::Image
+            use xbm_image::Image;
 
             pub const IMAGE_DATA: Image<#width, #byte_width, #height> = Image {
                 rows: [ #rows ]
-            }
+            };
         }
         .to_string();
+
+        println!(">>>\n{output}\n<<<");
 
         let formatted_output = RustFmt::default()
             .format_str(&output)
@@ -111,22 +113,30 @@ fn next_defined_usize<'a>(lines: &'a mut Lines<'_>, name: &'a str) -> Result<usi
     let line = next_line_starting_with(lines, C_DEFINE_PREFIX)
         .with_context(|| format!("Unable to find define with name {name}"))?;
 
-    let mut split = line.split(" ");
+    let mut split = line.split(" ").collect::<Vec<_>>();
+    split.reverse();
 
-    let start = split
-        .next()
-        .with_context(|| "Expected element after #define")?;
-
+    let define = split
+        .pop()
+        .with_context(|| "Define line to contain elements")?;
     ensure!(
-        start.ends_with(name),
-        "Unexpected define for {start}, expected to end with {name}"
+        define == C_DEFINE_PREFIX,
+        "Define should start with \"{C_DEFINE_PREFIX}\""
     );
 
-    let number = split
-        .last()
-        .with_context(|| "Expected number after define name")?;
+    let define_name = split
+        .pop()
+        .with_context(|| "Define line to contain a second element")?;
+    ensure!(
+        define_name.ends_with(name),
+        "define name should end with \"{name}\" got \"{define_name}\""
+    );
 
-    number
+    let value = split
+        .pop()
+        .with_context(|| "Expected value after define name")?;
+
+    value
         .parse::<usize>()
         .with_context(|| "Expected number for {name} define")
 }

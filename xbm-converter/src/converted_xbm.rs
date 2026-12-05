@@ -2,12 +2,12 @@ use std::{fs, path::Path};
 
 use anyhow::{Context, Result};
 
-use crate::XbmImage;
+use crate::XbmBuildImage;
 
 /// Output after XBM has been converted.
 #[derive(Debug)]
 pub struct XbmConverterOutput {
-    pub xbm: XbmImage,
+    pub xbm: XbmBuildImage,
     pub name: String,
 }
 

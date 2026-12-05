@@ -17,12 +17,13 @@
 )]
 
 mod converted_xbm;
-mod xbm_image;
+mod xbm_build_image;
 
 use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 
-pub use xbm_image::XbmImage;
+pub use xbm_build_image::XbmBuildImage;
+pub use xbm_image::Image;
 
 use crate::converted_xbm::XbmConverterOutput;
 
@@ -71,9 +72,9 @@ impl<'a> XbmConverter<'a> {
                     .with_context(|| format!("couldn't read XBM file from {file:?}"))?;
 
                 let str = String::from_utf8_lossy(&data);
-                XbmImage::parse(&str)
+                XbmBuildImage::parse(&str)
             }
-            FileOrString::String(str) => XbmImage::parse(str),
+            FileOrString::String(str) => XbmBuildImage::parse(str),
         }
         .with_context(|| "couldn't parse XBM file".to_string())?;
 
