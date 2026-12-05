@@ -98,8 +98,6 @@ impl XbmBuildImage {
         }
         .to_string();
 
-        println!(">>>\n{output}\n<<<");
-
         let formatted_output = RustFmt::default()
             .format_str(&output)
             .expect("Failed to format output");

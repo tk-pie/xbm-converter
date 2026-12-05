@@ -6,4 +6,4 @@ members = [
 ]
 
 [workspace.dependencies]
-xbm-image = { path = "xbm-image" }
+xbm-image = { path = "xbm-image", version = "0.1.0" }
