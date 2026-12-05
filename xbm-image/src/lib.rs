@@ -11,4 +11,4 @@
 
 mod image;
 
-pub use image::{Image, ImageIterator};
+pub use image::{Image, ImageIterator, PixelIterator};
