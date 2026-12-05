@@ -18,10 +18,11 @@ use xbm_converter::XbmConverter;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=assets/battery.xbm");
 
-    let out_dir = PathBuf::from(std::env::var("OUT_DIR")?);
     XbmConverter::from_file("assets/battery.xbm", "battery")
         .convert_xbm()?
-        .save(out_dir)?;
+        .save("./src/generated/")?;
+
+    // Rust version of the image should now exist at ./src/generated/battery.rs
 
     Ok(())
 }

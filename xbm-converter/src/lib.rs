@@ -23,6 +23,8 @@
 //!     XbmConverter::from_file("assets/battery.xbm", "battery")
 //!         .convert_xbm()?
 //!         .save("./src/generated/")?;
+//!    
+//!     // Rust version of the image should now exist at ./src/generated/battery.rs
 //!
 //!     Ok(())
 //! }
@@ -63,7 +65,6 @@ pub struct XbmConverter<'a> {
 
 impl<'a> XbmConverter<'a> {
     /// Creates an XBM converter from an XBM file.
-    /// Name is used for the output filename when saved with [`save()`].
     pub fn from_file<P: AsRef<Path>>(xbm_file: P, name: impl Into<String>) -> Self {
         let path: PathBuf = xbm_file.as_ref().to_owned();
         Self {
@@ -73,7 +74,6 @@ impl<'a> XbmConverter<'a> {
     }
 
     /// Creates an XBM converter from raw XBM data.
-    /// Name is used for the output filename when saved with [`save()`].
     pub fn from_str(xbm: &'a str, name: impl Into<String>) -> Self {
         Self {
             xbm: FileOrString::String(xbm),
