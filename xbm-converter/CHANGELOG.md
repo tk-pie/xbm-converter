@@ -1,8 +1,9 @@
 # Changelog
 
-All notable changes to this crate are documented in this file.
+## [0.2.0]
+ - Bump xbm-image version to 0.2.0
 
-## [0.1.0] - Unreleased
+## [0.1.0]
 
 ### Added
 
