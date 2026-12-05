@@ -50,14 +50,29 @@ pub use error::{Error, Result};
 pub use xbm_build_image::XbmBuildImage;
 pub use xbm_image::Image;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum FileOrString<'a> {
     File(PathBuf),
     String(&'a str),
 }
 
 /// XBM image converter.
-#[derive(Debug)]
+///
+/// ```
+/// use xbm_converter::XbmConverter;
+///
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let output = XbmConverter::from_str(
+///     "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff };",
+///     "a",
+/// )
+/// .convert_xbm()?;
+///
+/// assert!(output.xbm.to_rust()?.contains("IMAGE_DATA"));
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct XbmConverter<'a> {
     xbm: FileOrString<'a>,
     name: String,
@@ -65,6 +80,16 @@ pub struct XbmConverter<'a> {
 
 impl<'a> XbmConverter<'a> {
     /// Creates an XBM converter from an XBM file.
+    ///
+    /// ```no_run
+    /// use xbm_converter::XbmConverter;
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let output = XbmConverter::from_file("assets/battery.xbm", "battery").convert_xbm()?;
+    /// output.save("src/generated")?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn from_file<P: AsRef<Path>>(xbm_file: P, name: impl Into<String>) -> Self {
         let path: PathBuf = xbm_file.as_ref().to_owned();
         Self {
@@ -74,6 +99,19 @@ impl<'a> XbmConverter<'a> {
     }
 
     /// Creates an XBM converter from raw XBM data.
+    ///
+    /// ```
+    /// use xbm_converter::XbmConverter;
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let output = XbmConverter::from_str(
+    ///     "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff };",
+    ///     "a",
+    /// )
+    /// .convert_xbm()?;
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn from_str(xbm: &'a str, name: impl Into<String>) -> Self {
         Self {
             xbm: FileOrString::String(xbm),
@@ -87,6 +125,12 @@ impl<'a> XbmConverter<'a> {
     ///
     /// Returns an error if the name is not a valid Rust identifier, if the file cannot be read,
     /// or if the XBM data cannot be parsed.
+    ///
+    /// ```
+    /// use xbm_converter::XbmConverter;
+    ///
+    /// assert!(XbmConverter::from_str("", "1battery").convert_xbm().is_err());
+    /// ```
     pub fn convert_xbm(&self) -> Result<XbmConverterOutput> {
         if !is_valid_identifier(&self.name) {
             return Err(Error::InvalidName(self.name.clone()));

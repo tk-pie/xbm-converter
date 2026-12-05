@@ -81,6 +81,10 @@ pub enum Error {
         actual: usize,
     },
 
+    /// A byte of the image could not be written as a Rust literal.
+    #[error("invalid literal `{0}` in generated code")]
+    InvalidLiteral(String),
+
     /// The generated Rust code could not be formatted.
     #[error("failed to format generated Rust code")]
     Format(#[from] rust_format::Error),

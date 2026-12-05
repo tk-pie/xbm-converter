@@ -9,7 +9,23 @@ const C_DEFINE_PREFIX: &str = "#define";
 const C_STATIC_UNASIGNED_CHAR: &str = "static unsigned char";
 
 /// An XBM image.
-#[derive(Debug, PartialEq, Eq)]
+///
+/// Created with [`XbmBuildImage::parse`].
+///
+/// ```
+/// use xbm_converter::XbmBuildImage;
+///
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let image = XbmBuildImage::parse(
+///     "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff };",
+/// )?;
+///
+/// assert_eq!(image.byte_width(), 1);
+/// assert!(image.to_rust()?.contains("IMAGE_DATA"));
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct XbmBuildImage {
     width: usize,
     height: usize,
@@ -29,6 +45,12 @@ impl XbmBuildImage {
     /// Returns an error if the width or height is missing, malformed, or zero, if the
     /// declaration or data is missing or malformed, or if the number of bytes does not match
     /// the dimensions.
+    ///
+    /// ```
+    /// use xbm_converter::XbmBuildImage;
+    ///
+    /// assert!(XbmBuildImage::parse("").is_err());
+    /// ```
     pub fn parse(xbm: &str) -> Result<Self> {
         // Very dumb parser of XBM files.
         let mut lines = xbm.lines();
@@ -84,6 +106,19 @@ impl XbmBuildImage {
 
     /// Returns the number of bytes per row in the image,
     /// if `self.width` is a multiple of 8, this is just `self.width / 8`,
+    ///
+    /// ```
+    /// use xbm_converter::XbmBuildImage;
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let image = XbmBuildImage::parse(
+    ///     "#define a_width 10\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff, 0x03 };",
+    /// )?;
+    ///
+    /// assert_eq!(image.byte_width(), 2);
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn byte_width(&self) -> usize {
         (self.width + ((8 - (self.width % 8)) % 8)) / 8
     }
@@ -93,6 +128,20 @@ impl XbmBuildImage {
     /// # Errors
     ///
     /// Returns an error if the generated code cannot be formatted with `rustfmt`.
+    ///
+    /// ```
+    /// use xbm_converter::XbmBuildImage;
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let image = XbmBuildImage::parse(
+    ///     "#define a_width 8\n#define a_height 1\nstatic unsigned char a_bits[] = {\n   0xff };",
+    /// )?;
+    ///
+    /// let generated = image.to_rust()?;
+    /// assert!(generated.contains("IMAGE_DATA"));
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn to_rust(&self) -> Result<String> {
         let width = self.width;
         let height = self.height;
@@ -101,19 +150,20 @@ impl XbmBuildImage {
         let rows: TokenStream = self
             .image_bytes
             .chunks_exact(byte_width)
-            .map(|s| {
+            .map(|s| -> Result<TokenStream> {
                 let a = s
                     .iter()
-                    .map(|u| {
+                    .map(|u| -> Result<TokenStream> {
                         // TODO: This is a workaround in order to get the literal in hexadecimal format but there should be a better way of doing this.
-                        let lit = Literal::from_str(&format!("0x{u:02x}"))
-                            .expect("String to be valid (we just created it?)");
-                        quote! { #lit, }
+                        let text = format!("0x{u:02x}");
+                        let lit =
+                            Literal::from_str(&text).map_err(|_| Error::InvalidLiteral(text))?;
+                        Ok(quote! { #lit, })
                     })
-                    .collect::<TokenStream>();
-                quote! { [ #a ], }
+                    .collect::<Result<TokenStream>>()?;
+                Ok(quote! { [ #a ], })
             })
-            .collect();
+            .collect::<Result<TokenStream>>()?;
 
         let output = quote! {
             use xbm_image::Image;

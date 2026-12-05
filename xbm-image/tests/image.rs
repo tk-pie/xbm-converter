@@ -26,7 +26,7 @@ fn pixels_are_lsb_first() {
     };
 
     let set: Vec<_> = image
-        .pixels()
+        .iter_pixels()
         .filter(|&(_, _, on)| on)
         .map(|(x, y, _)| (x, y))
         .collect();
@@ -39,7 +39,7 @@ fn pixels_skip_padding_bits() {
         rows: [[0xff, 0xff]],
     };
 
-    let pixels: Vec<_> = image.pixels().collect();
+    let pixels: Vec<_> = image.iter_pixels().collect();
     assert_eq!(pixels.len(), 10);
     assert!(pixels.iter().all(|&(_, _, on)| on));
 }
@@ -50,7 +50,7 @@ fn pixels_cover_every_row() {
         rows: [[0b101], [0b010]],
     };
 
-    let pixels: Vec<_> = image.pixels().collect();
+    let pixels: Vec<_> = image.iter_pixels().collect();
     assert_eq!(
         pixels,
         vec![
@@ -70,16 +70,17 @@ fn pixel_iterator_reports_exact_length() {
         rows: [[0b101], [0b010]],
     };
 
-    let mut pixels = image.pixels();
+    let mut pixels = image.iter_pixels();
     assert_eq!(pixels.len(), 6);
     pixels.next();
     assert_eq!(pixels.len(), 5);
 }
 
 #[test]
-fn image_can_be_constructed_and_cloned() {
+fn image_can_be_constructed_and_copied() {
     let image = Image::<8, 1, 1> { rows: [[0xaa]] };
-    let copy = image.clone();
+    let copy = image;
 
+    assert_eq!(copy, image);
     assert_eq!(copy.rows, [[0xaa]]);
 }
